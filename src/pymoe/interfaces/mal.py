@@ -1,28 +1,38 @@
 from datetime import date
+from typing import Any
+
 from pymoe.baseclass import BaseAPI
 from pymoe.utilities.helpers import whatseason
 
+
 class GetEndpoints:
-    def __init__(self, parent):
+    def __init__(self, parent: "MALAPI") -> None:
         self.parent = parent
 
-    def anime(self, item_id: int, fields: str = None):
-        params = {"nsfw": "true"}
+    def anime(self, item_id: int, fields: str | None = None, nsfw: bool = True) -> dict[str, Any]:
+        params = {"nsfw": "true"} if nsfw else {"nsfw": "false"}
         if fields:
             params["fields"] = fields
         else:
             params["fields"] = "id,title,main_picture,alternative_titles,start_date,end_date,synopsis,mean,rank,nsfw,genres,media_type,status,num_episodes,start_season,broadcast,source,rating,studios,related_anime,related_manga"
             
         return self.parent._get(
-            endpoint = f"anime/{item_id}",
+            endpoint = f"anime/{int(item_id)}",
             params = params
         )
 
 class SearchEndpoints:
-    def __init__(self, parent):
+    def __init__(self, parent: "MALAPI") -> None:
         self.parent = parent
 
-    def anime(self, term: str, fields: str = None, limit: int = 10, offset: int = 0, nsfw: bool = False):
+    def anime(
+        self,
+        term: str,
+        fields: str | None = None,
+        limit: int = 10,
+        offset: int = 0,
+        nsfw: bool = False,
+    ) -> dict[str, Any]:
         params = {
             "q": term,
             "limit": limit,
@@ -39,11 +49,24 @@ class SearchEndpoints:
             params = params
         )
 
-    def season(self, season: str = None, seasonYear: int = date.today().year, limit: int = 10, offset: int = 0, nsfw: bool = False):
-        myseason = season or whatseason(date.today().month)
+    def season(
+        self,
+        season: str | None = None,
+        year: int | None = None,
+        limit: int = 10,
+        offset: int = 0,
+        nsfw: bool = False,
+    ) -> dict[str, Any]:
+        myseason = whatseason(date.today().month).lower() if season is None else season.lower()
+        if season is not None:
+            myseason = "".join(char for char in myseason if char.isalpha())
+            if myseason not in ["winter", "spring", "summer", "fall"]:
+                raise ValueError("Season not one of Winter, Spring, Summer, Fall.")
+
+        myyear = date.today().year if year is None else int(year)
         
         return self.parent._get(
-            endpoint = f"anime/season/{seasonYear}/{myseason}",
+            endpoint = f"anime/season/{myyear}/{myseason}",
             params = {
                 "sort": "anime_score",
                 "limit": limit,
@@ -54,7 +77,7 @@ class SearchEndpoints:
         )
 
 class MALAPI(BaseAPI):
-    def __init__(self, web_client, client_id: str = None):
+    def __init__(self, web_client: Any, client_id: str | None = None) -> None:
         super().__init__(web_client, "https://api.myanimelist.net/v2")
         self.apiheaders = {
             "Content-Type": "application/json",
@@ -66,12 +89,13 @@ class MALAPI(BaseAPI):
         self.get = GetEndpoints(self)
         self.search = SearchEndpoints(self)
 
-    def _get(self, **kwargs):
-        url = f"{self.base_url}/{kwargs.get('endpoint')}"
+    def _get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
+        url = f"{self.base_url}/{endpoint}"
 
         merged = None
         if kwargs.get("headers", False):
-            merged = self._merge_headers(kwargs.get("headers")).update(self.apiheaders)
+            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers", {}))
         else:
             merged = self._merge_headers(self.apiheaders)
 
@@ -80,7 +104,5 @@ class MALAPI(BaseAPI):
             headers = merged,
             params = kwargs.get("params", None)
         )
+        response.raise_for_status()
         return response.json()
-
-    def _post(self, **kwargs):
-        pass

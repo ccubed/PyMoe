@@ -246,6 +246,7 @@ query ($query: String, $page: Int, $perPage: Int) {
             }
             characters {
                 nodes {
+                    id
                     name {
                         first
                         last
@@ -608,7 +609,6 @@ query( $query: String, $page: Int, $perPage: Int ){
                 month
                 day
             }
-            averageScore
             popularity
             chapters
             volumes

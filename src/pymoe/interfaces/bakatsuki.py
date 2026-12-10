@@ -1,10 +1,15 @@
+from typing import Any
+
 from pymoe.baseclass import BaseAPI
 
+
 class GetEndpoints:
-    def __init__(self, parent):
+    def __init__(self, parent: "BakatsukiAPI") -> None:
         self.parent = parent
 
-    def light_novels(self, language: str = "English", cmcontinue: str = None):
+    def light_novels(
+        self, language: str = "English", cmcontinue: str | None = None
+    ) -> dict[str, Any]:
         params = {
             "action": "query",
             "list": "categorymembers",
@@ -18,7 +23,9 @@ class GetEndpoints:
             
         return self.parent._get(params=params)
 
-    def teasers(self, language: str = "English", cmcontinue: str = None):
+    def teasers(
+        self, language: str = "English", cmcontinue: str | None = None
+    ) -> dict[str, Any]:
         params = {
             "action": "query",
             "list": "categorymembers",
@@ -32,7 +39,9 @@ class GetEndpoints:
             
         return self.parent._get(params=params)
 
-    def web_novels(self, language: str = "English", cmcontinue: str = None):
+    def web_novels(
+        self, language: str = "English", cmcontinue: str | None = None
+    ) -> dict[str, Any]:
         params = {
             "action": "query",
             "list": "categorymembers",
@@ -47,17 +56,18 @@ class GetEndpoints:
         return self.parent._get(params=params)
 
 class BakatsukiAPI(BaseAPI):
-    def __init__(self, web_client):
+    def __init__(self, web_client: Any) -> None:
         super().__init__(web_client, "https://www.baka-tsuki.org/project/api.php")
         self.apiheaders = {}
         self.get = GetEndpoints(self)
 
-    def _get(self, **kwargs):
+    def _get(self, **kwargs: Any) -> dict[str, Any]:
         url = self.base_url
 
         merged = None
         if kwargs.get("headers", False):
-            merged = self._merge_headers(kwargs.get("headers")).update(self.apiheaders)
+            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers", {}))
         else:
             merged = self._merge_headers(self.apiheaders)
 
@@ -66,7 +76,5 @@ class BakatsukiAPI(BaseAPI):
             headers = merged,
             params = kwargs.get("params", None)
         )
+        response.raise_for_status()
         return response.json()
-
-    def _post(self, **kwargs):
-        pass

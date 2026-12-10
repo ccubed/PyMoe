@@ -1,54 +1,63 @@
-from typing import Dict
+from typing import Any
+
 from pymoe.baseclass import BaseAPI
 
+
 class GetEndpoints:
-    def __init__(self, parent):
+    def __init__(self, parent: "WLNUpdatesAPI") -> None:
         self.parent = parent
 
-    def series(self, item_id: int):
+    def series(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(json={"id": item_id, "mode": "get-series-id"})
 
-    def artist(self, item_id: int):
+    def artist(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(json={"id": item_id, "mode": "get-artist-id"})
 
-    def author(self, item_id: int):
+    def author(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(json={"id": item_id, "mode": "get-author-id"})
 
-    def genre(self, item_id: int):
+    def genre(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(json={"id": item_id, "mode": "get-genre-id"})
 
-    def group(self, item_id: int):
+    def group(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(json={"id": item_id, "mode": "get-group-id"})
 
-    def publisher(self, item_id: int):
+    def publisher(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(json={"id": item_id, "mode": "get-publisher-id"})
 
-    def tag(self, item_id: int):
+    def tag(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(json={"id": item_id, "mode": "get-tag-id"})
 
 class SearchEndpoints:
-    def __init__(self, parent):
+    def __init__(self, parent: "WLNUpdatesAPI") -> None:
         self.parent = parent
 
-    def series(self, title_text: str):
+    def series(self, title_text: str) -> dict[str, Any]:
         return self.parent._post(json={"title": title_text, "mode": "search-title"})
 
-    def tags(self):
+    def tags(self) -> dict[str, Any]:
         return self.parent._post(json={"mode": "enumerate-tags"})
 
-    def genres(self):
+    def genres(self) -> dict[str, Any]:
         return self.parent._post(json={"mode": "enumerate-genres"})
 
-    def parametric(self, title_search_text: str = None, tag_category = None, genre_category: Dict = None,
-                   chapter_limits: tuple = None, series_type: Dict = None, sort_mode: str = "name",
-                   include_results: Dict = None):
+    def parametric(
+        self,
+        title_search_text: str | None = None,
+        tag_category: dict[str, str] | None = None,
+        genre_category: dict[str, str] | None = None,
+        chapter_limits: tuple[int, int] | None = None,
+        series_type: dict[str, str] | None = None,
+        sort_mode: str = "name",
+        include_results: list[str] | dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         if not (tag_category or genre_category):
             if title_search_text:
                 return self.series(title_search_text)
             else:
                 raise ValueError("pymoe.interfaces.wlnupdates.parametric: Requires one of tag_category or genre_category.")
 
-        json_data = {"mode": "search-advanced"}
+        json_data: dict[str, Any] = {"mode": "search-advanced"}
         
         args_dict = {
             "title-search-text": title_search_text,
@@ -67,7 +76,7 @@ class SearchEndpoints:
         return self.parent._post(json=json_data)
 
 class WLNUpdatesAPI(BaseAPI):
-    def __init__(self, web_client):
+    def __init__(self, web_client: Any) -> None:
         super().__init__(web_client, "https://www.wlnupdates.com/api")
         self.apiheaders = {
             "Content-Type": "application/json",
@@ -76,15 +85,13 @@ class WLNUpdatesAPI(BaseAPI):
         self.get = GetEndpoints(self)
         self.search = SearchEndpoints(self)
 
-    def _get(self, **kwargs):
-        pass
-
-    def _post(self, **kwargs):
+    def _post(self, **kwargs: Any) -> dict[str, Any]:
         url = self.base_url
 
         merged = None
         if kwargs.get("headers", False):
-            merged = self._merge_headers(kwargs.get("headers")).update(self.apiheaders)
+            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers", {}))
         else:
             merged = self._merge_headers(self.apiheaders)
 
@@ -93,4 +100,5 @@ class WLNUpdatesAPI(BaseAPI):
             headers = merged,
             json = kwargs.get("json", None)
         )
+        response.raise_for_status()
         return response.json()

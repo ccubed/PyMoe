@@ -6,13 +6,12 @@ readme = "README.md"
 authors = [
     { name = "Charles Click", email = "ccubed.techno@gmail.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 keywords = ["anime", "manga", "light novel", "visual novel"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -23,7 +22,6 @@ classifiers = [
 dependencies = [
     "bs4>=0.0.2",
     "httpx>=0.28.1",
-    "orjson>=3.11.5",
 ]
 
 [project.urls]

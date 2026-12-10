@@ -1,34 +1,34 @@
 from datetime import date
+from typing import Any
+
 from pymoe.baseclass import BaseAPI
-from pymoe.utilities.helpers import whatseason
 from pymoe.utilities.anilist_queries import (
     # ANIME ENDPOINTS
     GET_ANIME_QUERY,
-    GET_ANIMESTREAMING_QUERY,
     GET_ANIMEAIRINGSCHEDULE_QUERY,
-    SEARCH_ANIMESEASON_QUERY,
-    SEARCH_ANIME_QUERY,
-
-    # MANGA ENDPOINTS
-    GET_MANGA_QUERY,
-    SEARCH_MANGA_QUERY,
-
+    GET_ANIMESTREAMING_QUERY,
     # SHARED ENDPOINTS
     GET_CHARACTER_QUERY,
+    # MANGA ENDPOINTS
+    GET_MANGA_QUERY,
     GET_STAFF_QUERY,
     GET_STUDIO_QUERY,
+    SEARCH_ANIME_QUERY,
+    SEARCH_ANIMESEASON_QUERY,
     SEARCH_CHARACTER_QUERY,
+    SEARCH_MANGA_QUERY,
     SEARCH_STAFF_QUERY,
-    SEARCH_STUDIO_QUERY
+    SEARCH_STUDIO_QUERY,
 )
+from pymoe.utilities.helpers import whatseason
 
-# TODO: Type classing
+
 class GetEndpoints:
-    def __init__(self, parent):
+    def __init__(self, parent: "AnilistAPI") -> None:
         self.parent = parent
 
     # ANIME
-    def anime(self, item_id):
+    def anime(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -39,7 +39,7 @@ class GetEndpoints:
             }
         )
 
-    def streaming(self, item_id):
+    def streaming(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -50,19 +50,21 @@ class GetEndpoints:
             }
         )
 
-    def airing_schedule(self, item_id):
+    def airing_schedule(self, item_id: int, page: int = 1, per_page: int = 3) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
                 "query": GET_ANIMEAIRINGSCHEDULE_QUERY,
                 "variables": {
-                    "id": item_id
+                    "id": item_id,
+                    "page": page,
+                    "perPage": per_page
                 }
             }
         )
 
     # SHARED
-    def character(self, item_id):
+    def character(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -73,7 +75,7 @@ class GetEndpoints:
             }
         )
 
-    def staff(self, item_id):
+    def staff(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -84,7 +86,7 @@ class GetEndpoints:
             }
         )
 
-    def studio(self, item_id):
+    def studio(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -96,7 +98,7 @@ class GetEndpoints:
         )
 
     # MANGA
-    def manga(self, item_id):
+    def manga(self, item_id: int) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -109,25 +111,31 @@ class GetEndpoints:
 
 
 class SearchEndpoints:
-    def __init__(self, parent):
+    def __init__(self, parent: "AnilistAPI") -> None:
         self.parent = parent
 
     # ANIME
-    def season(self, the_season: str | None = None, the_year: int = date.today().year, page: int = 1, per_page: int = 3):
+    def season(
+        self,
+        season: str | None = None,
+        year: int | None = None,
+        page: int = 1,
+        per_page: int = 3,
+    ) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
                 "query": SEARCH_ANIMESEASON_QUERY,
                 "variables":{
-                    "season": whatseason(date.today().month).upper() if the_season is None else the_season.upper(),
-                    "seasonYear": the_year,
+                    "season": whatseason(date.today().month).upper() if season is None else season.upper(),
+                    "seasonYear": date.today().year if year is None else year,
                     "page": page,
                     "perPage": per_page
                 }
             }
         )
 
-    def anime(self, term: str, page: int = 1, per_page: int = 3):
+    def anime(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -141,7 +149,7 @@ class SearchEndpoints:
         )
 
     # MANGA
-    def manga(self, term: str, page: int = 1, per_page: int = 3):
+    def manga(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -155,7 +163,7 @@ class SearchEndpoints:
         )
 
     # SHARED
-    def characters(self, term: str, page: int = 1, per_page: int = 3):
+    def characters(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -168,7 +176,7 @@ class SearchEndpoints:
             }
         )
 
-    def staff(self, term: str, page: int = 1, per_page: int = 3):
+    def staff(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -181,7 +189,7 @@ class SearchEndpoints:
             }
         )
 
-    def studios(self, term: str, page: int = 1, per_page: int = 3):
+    def studios(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
         return self.parent._post(
             headers = None,
             data = {
@@ -196,7 +204,7 @@ class SearchEndpoints:
 
 
 class AnilistAPI(BaseAPI):
-    def __init__(self, web_client):
+    def __init__(self, web_client: Any) -> None:
         super().__init__(web_client, "https://graphql.anilist.co")
         self.apiheaders = {
             "Content-Type": "application/json",
@@ -205,17 +213,13 @@ class AnilistAPI(BaseAPI):
         self.get = GetEndpoints(self)
         self.search = SearchEndpoints(self)
 
-    #TODO: Are we implementing custom iterators?
-    # Anilist does not use get methods
-    def _get(self, **kwargs):
-        pass
-
-    def _post(self, **kwargs):
+    def _post(self, **kwargs: Any) -> dict[str, Any]:
         url = self.base_url
 
         merged = None
         if kwargs.get("headers", False):
-            merged = self._merge_headers(kwargs.get("headers")).update(self.apiheaders)
+            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers", {}))
         else:
             merged = self._merge_headers(self.apiheaders)
 
@@ -224,4 +228,5 @@ class AnilistAPI(BaseAPI):
             headers = merged,
             json = kwargs.get("data")
         )
+        response.raise_for_status()
         return response.json()
