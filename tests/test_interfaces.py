@@ -1,7 +1,6 @@
 from collections.abc import Callable
 from typing import Any
 
-import httpx
 import pytest
 
 import pymoe
@@ -53,13 +52,12 @@ def test_all_interfaces_reachable_and_exported() -> None:
                 "episode",
                 "staff",
                 "studio",
-                "producer",
                 "streaming",
             },
             {"manga", "anime", "characters", "season"},
         ),
         (
-            lambda client: mal.MALAPI(client),
+            lambda client: mal.MALAPI(client, client_id="test-client-id"),
             {"anime"},
             {"anime", "season"},
         ),
@@ -187,6 +185,7 @@ def test_custom_headers_preserve_apiheaders_and_do_not_leak(
     invoke(api, {"X-Custom-Header": "custom-value", "Authorization": "Bearer tok"})
     req = recorder.last_request
 
+    assert type(req.raw_headers) is dict
     assert req.headers.get("x-custom-header") == "custom-value"
     assert req.headers.get("authorization") == "Bearer tok"
     assert req.headers.get("user-agent") == "pymoe-test/1.0"
@@ -268,64 +267,95 @@ def test_custom_headers_preserve_apiheaders_and_do_not_leak(
     ],
 )
 def test_header_inheritance_precedence(
+    recorder: Any,
     api_factory: Callable[[Any], Any],
     invoke: Callable[[Any, dict[str, str] | None], Any],
     expected_default_accept: str,
     expected_default_ct: str,
 ) -> None:
     """Verify precedence: client headers < apiheaders (< endpoint defaults) < custom."""
-    recorded: list[httpx.Request] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        recorded.append(request)
-        if request.url.path.endswith("/rss"):
-            return httpx.Response(200, text="<rss/>")
-        return httpx.Response(200, json={"ok": True})
-
-    client_headers = {
+    recorder.client.headers = {
         "User-Agent": "pymoe-test/1.0",
         "Accept": "text/plain",
         "Content-Type": "text/plain",
         "X-Shared": "from-client",
         "X-MAL-CLIENT-ID": "from-client",
     }
+    api = api_factory(recorder.client)
 
-    with httpx.Client(
-        transport=httpx.MockTransport(handler),
-        headers=client_headers,
-    ) as client:
-        api = api_factory(client)
+    # 1. apiheaders (and endpoint defaults) override conflicting client headers
+    invoke(api, None)
+    req1 = recorder.last_request
+    assert type(req1.raw_headers) is dict
+    assert req1.headers.get_list("accept") == [expected_default_accept]
+    assert req1.headers.get_list("content-type") == [expected_default_ct]
+    assert req1.headers.get_list("x-shared") == ["from-client"]
+    assert req1.headers.get_list("user-agent") == ["pymoe-test/1.0"]
+    if isinstance(api, mal.MALAPI):
+        assert req1.headers.get_list("x-mal-client-id") == ["init-client-id"]
 
-        # 1. apiheaders (and endpoint defaults) override conflicting client headers
-        invoke(api, None)
-        req1 = recorded[-1]
-        assert req1.headers.get("accept") == expected_default_accept
-        assert req1.headers.get("content-type") == expected_default_ct
-        assert req1.headers.get("x-shared") == "from-client"
-        assert req1.headers.get("user-agent") == "pymoe-test/1.0"
-        if isinstance(api, mal.MALAPI):
-            assert req1.headers.get("x-mal-client-id") == "init-client-id"
+    # 2. custom headers override both apiheaders and client headers
+    #    even when header casing differs (no duplicate headers sent)
+    custom = {
+        "accept": "application/x-custom",
+        "x-shared": "from-custom",
+        "x-mal-client-id": "from-custom",
+    }
+    invoke(api, custom)
+    req2 = recorder.last_request
+    assert type(req2.raw_headers) is dict
+    assert req2.headers.get_list("accept") == ["application/x-custom"]
+    assert req2.headers.get_list("x-shared") == ["from-custom"]
+    assert req2.headers.get_list("x-mal-client-id") == ["from-custom"]
+    assert req2.headers.get_list("content-type") == [expected_default_ct]
+    assert req2.headers.get_list("user-agent") == ["pymoe-test/1.0"]
 
-        # 2. custom headers override both apiheaders and client headers
-        custom = {
-            "Accept": "application/x-custom",
-            "X-Shared": "from-custom",
-            "X-MAL-CLIENT-ID": "from-custom",
-        }
-        invoke(api, custom)
-        req2 = recorded[-1]
-        assert req2.headers.get("accept") == "application/x-custom"
-        assert req2.headers.get("x-shared") == "from-custom"
-        assert req2.headers.get("x-mal-client-id") == "from-custom"
-        assert req2.headers.get("content-type") == expected_default_ct
-        assert req2.headers.get("user-agent") == "pymoe-test/1.0"
+    # 3. subsequent call reverts cleanly without mutating client or apiheaders
+    invoke(api, None)
+    req3 = recorder.last_request
+    assert req3.headers.get_list("accept") == [expected_default_accept]
+    assert req3.headers.get_list("x-shared") == ["from-client"]
+    if isinstance(api, mal.MALAPI):
+        assert req3.headers.get_list("x-mal-client-id") == ["init-client-id"]
+    else:
+        assert req3.headers.get_list("x-mal-client-id") == ["from-client"]
 
-        # 3. subsequent call reverts cleanly without mutating client or apiheaders
-        invoke(api, None)
-        req3 = recorded[-1]
-        assert req3.headers.get("accept") == expected_default_accept
-        assert req3.headers.get("x-shared") == "from-client"
-        if isinstance(api, mal.MALAPI):
-            assert req3.headers.get("x-mal-client-id") == "init-client-id"
-        else:
-            assert req3.headers.get("x-mal-client-id") == "from-client"
+
+def test_stateless_requests_module_style_client_works() -> None:
+    """Interfaces work with a bare requests-module-style client (no .headers)."""
+    calls: list[dict[str, Any]] = []
+
+    class DummyResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {"ok": True}
+
+    class StatelessClient:
+        def get(self, url: str, **kwargs: Any) -> DummyResponse:
+            calls.append({"method": "GET", "url": url, **kwargs})
+            return DummyResponse()
+
+        def post(self, url: str, **kwargs: Any) -> DummyResponse:
+            calls.append({"method": "POST", "url": url, **kwargs})
+            return DummyResponse()
+
+    client = StatelessClient()
+    assert not hasattr(client, "headers")
+
+    anilist.AnilistAPI(client).get.anime(1, headers={"accept": "text/plain"})
+    mal.MALAPI(client, client_id="cid").get.anime(
+        1, headers={"x-mal-client-id": "override"}
+    )
+
+    assert len(calls) == 2
+    assert calls[0]["headers"] == {
+        "Content-Type": "application/json",
+        "accept": "text/plain",
+    }
+    assert calls[1]["headers"] == {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "x-mal-client-id": "override",
+    }

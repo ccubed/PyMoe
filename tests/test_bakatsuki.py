@@ -26,14 +26,14 @@ def test_bakatsuki_endpoints_defaults(
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "GET"
-    assert f"{req.url.scheme}://{req.url.host}{req.url.path}" == BAKATSUKI_URL
-    assert dict(req.url.params) == {
-        "action": "query",
-        "list": "categorymembers",
-        "cmtitle": f"Category:{category_prefix}_(English)",
-        "cmtype": "page",
-        "cmlimit": "500",
-        "format": "json",
+    assert req.url == BAKATSUKI_URL
+    assert req.query_params == {
+        "action": ["query"],
+        "list": ["categorymembers"],
+        "cmtitle": [f"Category:{category_prefix}_(English)"],
+        "cmtype": ["page"],
+        "cmlimit": ["500"],
+        "format": ["json"],
     }
 
 
@@ -55,5 +55,5 @@ def test_bakatsuki_endpoints_language_and_cmcontinue(
 
     req = recorder.last_request
     assert req.method == "GET"
-    assert req.url.params["cmtitle"] == f"Category:{category_prefix}_(Bahasa_Indonesia)"
-    assert req.url.params["cmcontinue"] == "page|123"
+    assert req.param("cmtitle") == f"Category:{category_prefix}_(Bahasa_Indonesia)"
+    assert req.param("cmcontinue") == "page|123"

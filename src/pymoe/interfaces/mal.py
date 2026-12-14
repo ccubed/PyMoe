@@ -69,12 +69,12 @@ class SearchEndpoints:
         headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         myseason = whatseason(date.today().month).lower() if season is None else season.lower()
+        myyear = date.today().year if year is None else int(year)
+
         if season is not None:
             myseason = "".join(char for char in myseason if char.isalpha())
             if myseason not in ["winter", "spring", "summer", "fall"]:
                 raise ValueError("Season not one of Winter, Spring, Summer, Fall.")
-
-        myyear = date.today().year if year is None else int(year)
         
         return self.parent._get(
             endpoint=f"anime/season/{myyear}/{myseason}",
@@ -89,14 +89,13 @@ class SearchEndpoints:
         )
 
 class MALAPI(BaseAPI):
-    def __init__(self, web_client: Any, client_id: str | None = None) -> None:
+    def __init__(self, web_client: Any, client_id: str) -> None:
         super().__init__(web_client, "https://api.myanimelist.net/v2")
         self.apiheaders = {
             "Content-Type": "application/json",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "X-MAL-CLIENT-ID": client_id
         }
-        if client_id:
-            self.apiheaders["X-MAL-CLIENT-ID"] = client_id
             
         self.get = GetEndpoints(self)
         self.search = SearchEndpoints(self)
@@ -104,9 +103,7 @@ class MALAPI(BaseAPI):
     def _get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         url = f"{self.base_url}/{endpoint}"
 
-        merged = self.apiheaders.copy()
-        if kwargs.get("headers", False):
-            merged.update(kwargs.get("headers"))
+        merged = self.merge_headers(self.apiheaders, kwargs.get("headers"))
 
         response = self.web_client.get(
             url,

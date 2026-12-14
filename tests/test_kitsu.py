@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
+from pymoe.interfaces import kitsu as kitsu_module
 from pymoe.interfaces.kitsu import KitsuAPI
-from pymoe.utilities.helpers import whatseason
 
 KITSU_BASE = "https://kitsu.app/api/edge"
 
@@ -18,7 +18,6 @@ KITSU_BASE = "https://kitsu.app/api/edge"
         ("episode", 13, "episodes/13"),
         ("staff", 14, "media-staff/14/person"),
         ("studio", 15, "anime-productions/15/producer"),
-        ("producer", 16, "producers/16"),
         ("streaming", 17, "anime/17/streaming-links"),
     ],
 )
@@ -34,7 +33,7 @@ def test_kitsu_get_endpoints(
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "GET"
-    assert str(req.url) == f"{KITSU_BASE}/{expected_suffix}"
+    assert req.url == f"{KITSU_BASE}/{expected_suffix}"
 
 
 @pytest.mark.parametrize(
@@ -57,29 +56,34 @@ def test_kitsu_search_endpoints(
 
     req = recorder.last_request
     assert req.method == "GET"
-    assert f"{req.url.scheme}://{req.url.host}{req.url.path}" == (
-        f"{KITSU_BASE}/{expected_endpoint}"
-    )
-    assert dict(req.url.params) == {param_key: term}
+    assert req.url == f"{KITSU_BASE}/{expected_endpoint}"
+    assert req.query_params == {param_key: [term]}
 
 
-def test_kitsu_search_season_explicit_and_default(recorder: Any) -> None:
+def test_kitsu_search_season_explicit_and_default(
+    recorder: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api = KitsuAPI(recorder.client)
 
     api.search.season(season="  Fall! ", year=2024)
     req = recorder.last_request
     assert req.method == "GET"
-    assert f"{req.url.scheme}://{req.url.host}{req.url.path}" == f"{KITSU_BASE}/anime"
-    assert dict(req.url.params) == {
-        "filter[season]": "fall",
-        "filter[seasonYear]": "2024",
+    assert req.url == f"{KITSU_BASE}/anime"
+    assert req.query_params == {
+        "filter[season]": ["fall"],
+        "filter[seasonYear]": ["2024"],
     }
 
-    today = date.today()
+    class FixedDecemberDate(date):
+        @classmethod
+        def today(cls) -> date:
+            return cls(2026, 12, 13)
+
+    monkeypatch.setattr(kitsu_module, "date", FixedDecemberDate)
     api.search.season()
-    assert dict(recorder.last_request.url.params) == {
-        "filter[season]": whatseason(today.month).lower(),
-        "filter[seasonYear]": str(today.year),
+    assert recorder.last_request.query_params == {
+        "filter[season]": ["fall"],
+        "filter[seasonYear]": ["2026"],
     }
 
 

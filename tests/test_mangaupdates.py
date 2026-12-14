@@ -1,4 +1,3 @@
-import json
 from typing import Any
 
 import pytest
@@ -32,7 +31,7 @@ def test_mangaupdates_get_json_endpoints(
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "GET"
-    assert str(req.url) == f"{MU_BASE}/{expected_suffix}"
+    assert req.url == f"{MU_BASE}/{expected_suffix}"
 
 
 def test_mangaupdates_get_manga_by_author(recorder: Any) -> None:
@@ -42,8 +41,8 @@ def test_mangaupdates_get_manga_by_author(recorder: Any) -> None:
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "POST"
-    assert str(req.url) == f"{MU_BASE}/authors/707/series"
-    assert json.loads(req.content) == {"orderby": "title"}
+    assert req.url == f"{MU_BASE}/authors/707/series"
+    assert req.json == {"orderby": "title"}
 
 
 @pytest.mark.parametrize(
@@ -65,16 +64,16 @@ def test_mangaupdates_rss_endpoints_and_headers(
     req = recorder.last_request
     assert text == "<rss><channel/></rss>"
     assert req.method == "GET"
-    assert str(req.url) == f"{MU_BASE}/{expected_suffix}"
-    assert req.headers.get("content-type") == "application/rss+xml"
-    assert req.headers.get("accept") == "application/rss+xml"
-    assert req.headers.get("x-feed-token") == "abc"
+    assert req.url == f"{MU_BASE}/{expected_suffix}"
+    assert req.headers.get_list("content-type") == ["application/rss+xml"]
+    assert req.headers.get_list("accept") == ["application/rss+xml"]
+    assert req.headers.get_list("x-feed-token") == ["abc"]
 
-    # Explicit override of Accept still keeps Content-Type RSS default
-    getattr(api.get, method_name)(*args, headers={"Accept": "application/xml"})
+    # Explicit lowercase override replaces RSS Accept and keeps Content-Type
+    getattr(api.get, method_name)(*args, headers={"accept": "application/xml"})
     override_req = recorder.last_request
-    assert override_req.headers.get("accept") == "application/xml"
-    assert override_req.headers.get("content-type") == "application/rss+xml"
+    assert override_req.headers.get_list("accept") == ["application/xml"]
+    assert override_req.headers.get_list("content-type") == ["application/rss+xml"]
 
 
 @pytest.mark.parametrize(
@@ -107,8 +106,8 @@ def test_mangaupdates_search_endpoints(
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "POST"
-    assert str(req.url) == f"{MU_BASE}/{expected_suffix}"
-    assert json.loads(req.content) == {
+    assert req.url == f"{MU_BASE}/{expected_suffix}"
+    assert req.json == {
         "orderby": "rating",
         expected_key: first_arg,
         "page": 3,

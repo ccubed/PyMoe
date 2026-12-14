@@ -19,10 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Libraries"
 ]
-dependencies = [
-    "bs4>=0.0.2",
-    "httpx>=0.28.1",
-]
+dependencies = []
 
 [project.urls]
 Homepage = "https://www.github.com/ccubed/PyMoe"
@@ -31,16 +28,10 @@ Issues = "https://github.com/ccubed/PyMoe/issues"
 Repository = "https://github.com/ccubed/PyMoe.git"
 
 [build-system]
-requires = ["uv_build>=0.9.18,<0.10.0"]
+requires = ["uv_build>=0.13.13"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "black>=25.12.0",
-    "isort>=7.0.0",
-    "mkdocs>=1.6.1",
-    "mkdocs-git-revision-date-localized-plugin>=1.5.0",
-    "mkdocs-material>=9.7.0",
-    "mkdocstrings>=1.0.0",
     "pytest>=9.0.2",
 ]

@@ -1,3 +1,4 @@
+
 from collections.abc import Mapping
 from datetime import date
 from typing import Any
@@ -110,12 +111,12 @@ class SearchEndpoints:
         headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         myseason = whatseason(date.today().month).lower() if season is None else season.lower()
+        myyear = date.today().year if year is None else int(year)
+
         if season is not None:
             myseason = "".join(char for char in myseason if char.isalpha())
             if myseason not in ["winter", "spring", "summer", "fall"]:
                 raise ValueError("Season not one of Winter, Spring, Summer, Fall.")
-        
-        myyear = date.today().year if year is None else int(year)
         
         return self.parent._get(
             endpoint="anime",
@@ -139,9 +140,7 @@ class KitsuAPI(BaseAPI):
     def _get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         url = f"{self.base_url}/{endpoint}"
 
-        merged = self.apiheaders.copy()
-        if kwargs.get("headers", False):
-            merged.update(kwargs.get("headers"))
+        merged = self.merge_headers(self.apiheaders, kwargs.get("headers"))
 
         response = self.web_client.get(
             url,

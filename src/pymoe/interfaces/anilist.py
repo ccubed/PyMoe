@@ -142,13 +142,21 @@ class SearchEndpoints:
         per_page: int = 3,
         headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
+        myseason = whatseason(date.today().month).upper() if season is None else season.upper()
+        myyear = date.today().year if year is None else year
+
+        if season is not None:
+            myseason = "".join(char for char in myseason if char.isalpha())
+            if myseason.lower() not in ["winter", "spring", "summer", "fall"]:
+                raise ValueError("Season not one of Winter, Spring, Summer, Fall.")
+
         return self.parent._post(
             headers=headers,
             data = {
                 "query": SEARCH_ANIMESEASON_QUERY,
                 "variables":{
-                    "season": whatseason(date.today().month).upper() if season is None else season.upper(),
-                    "seasonYear": date.today().year if year is None else year,
+                    "season": myseason,
+                    "seasonYear": myyear,
                     "page": page,
                     "perPage": per_page
                 }
@@ -266,9 +274,7 @@ class AnilistAPI(BaseAPI):
     def _post(self, **kwargs: Any) -> dict[str, Any]:
         url = self.base_url
 
-        merged = self.apiheaders.copy()
-        if kwargs.get("headers", False):
-            merged.update(kwargs.get("headers"))
+        merged = self.merge_headers(self.apiheaders, kwargs.get("headers"))
 
         response = self.web_client.post(
             url,
@@ -276,4 +282,10 @@ class AnilistAPI(BaseAPI):
             json = kwargs.get("data")
         )
         response.raise_for_status()
-        return response.json()
+
+        content = response.json()
+
+        if "errors" in content:
+            raise self.ServerError(content)
+
+        return content

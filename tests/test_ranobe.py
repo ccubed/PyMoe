@@ -30,7 +30,7 @@ def test_ranobe_get_endpoints(
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "GET"
-    assert str(req.url) == f"{RANOBE_BASE}/{expected_suffix}"
+    assert req.url == f"{RANOBE_BASE}/{expected_suffix}"
 
 
 @pytest.mark.parametrize(
@@ -83,24 +83,22 @@ def test_ranobe_search_endpoints_with_query_and_options(
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "GET"
-    assert f"{req.url.scheme}://{req.url.host}{req.url.path}" == (
-        f"{RANOBE_BASE}/{expected_suffix}"
-    )
-    assert req.url.params["q"] == "seishun buta yarou"
-    assert req.url.params["page"] == "2"
-    assert req.url.params["limit"] == "50"
+    assert req.url == f"{RANOBE_BASE}/{expected_suffix}"
+    assert req.param("q") == "seishun buta yarou"
+    assert req.param("page") == "2"
+    assert req.param("limit") == "50"
     for key, value in options.items():
         if isinstance(value, list):
-            assert req.url.params.get_list(key) == [str(v) for v in value]
+            assert req.param_list(key) == [str(v) for v in value]
         else:
-            assert req.url.params[key] == str(value)
+            assert req.param(key) == str(value)
 
     # Without query or options -> omits 'q' and uses defaults
     getattr(api.search, method_name)()
     default_req = recorder.last_request
-    assert "q" not in default_req.url.params
-    assert default_req.url.params["page"] == "1"
-    assert default_req.url.params["limit"] == "24"
+    assert "q" not in default_req.query_params
+    assert default_req.param("page") == "1"
+    assert default_req.param("limit") == "24"
 
 
 def test_ranobe_search_tags_only_accepts_page_limit_and_headers(
@@ -114,6 +112,6 @@ def test_ranobe_search_tags_only_accepts_page_limit_and_headers(
     req = recorder.last_request
     assert result == {"ok": True}
     assert req.method == "GET"
-    assert f"{req.url.scheme}://{req.url.host}{req.url.path}" == f"{RANOBE_BASE}/tags"
-    assert dict(req.url.params) == {"page": "3", "limit": "50"}
-    assert "q" not in req.url.params
+    assert req.url == f"{RANOBE_BASE}/tags"
+    assert req.query_params == {"page": ["3"], "limit": ["50"]}
+    assert "q" not in req.query_params

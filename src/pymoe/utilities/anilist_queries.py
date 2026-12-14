@@ -428,7 +428,7 @@ query ($season: MediaSeason, $seasonYear: Int, $page: Int, $perPage: Int) {
             currentPage
             hasNextPage
         }
-        media(season: $season, seasonYear: $seasonYear) {
+        media(season: $season, seasonYear: $seasonYear, type: ANIME) {
             id
             idMal
             title {

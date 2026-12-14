@@ -131,9 +131,7 @@ class RanobeAPI(BaseAPI):
     def _get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         url = f"{self.base_url}/{endpoint}"
 
-        merged = self.apiheaders.copy()
-        if kwargs.get("headers", False):
-            merged.update(kwargs.get("headers"))
+        merged = self.merge_headers(self.apiheaders, kwargs.get("headers"))
 
         response = self.web_client.get(
             url,

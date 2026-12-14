@@ -38,12 +38,13 @@ class GetEndpoints:
     def manga_release_feed(
         self, series_id: int, headers: Mapping[str, Any] | None = None
     ) -> str:
-        request_headers: dict[str, Any] = {
-            "Content-Type": "application/rss+xml",
-            "Accept": "application/rss+xml",
-        }
-        if headers:
-            request_headers.update(headers)
+        request_headers = self.parent.merge_headers(
+            {
+                "Content-Type": "application/rss+xml",
+                "Accept": "application/rss+xml",
+            },
+            headers,
+        )
         return self.parent._get(
             endpoint=f"series/{int(series_id)}/rss",
             headers=request_headers,
@@ -51,12 +52,13 @@ class GetEndpoints:
         )
 
     def releases_feed(self, headers: Mapping[str, Any] | None = None) -> str:
-        request_headers: dict[str, Any] = {
-            "Content-Type": "application/rss+xml",
-            "Accept": "application/rss+xml",
-        }
-        if headers:
-            request_headers.update(headers)
+        request_headers = self.parent.merge_headers(
+            {
+                "Content-Type": "application/rss+xml",
+                "Accept": "application/rss+xml",
+            },
+            headers,
+        )
         return self.parent._get(
             endpoint="releases/rss",
             headers=request_headers,
@@ -176,27 +178,23 @@ class MangaupdatesAPI(BaseAPI):
     def _get(self, endpoint: str, **kwargs: Any) -> Any:
         url = f"{self.base_url}/{endpoint}"
 
-        merged = self.apiheaders.copy()
-        if kwargs.get("headers", False):
-            merged.update(kwargs.get("headers"))
+        merged = self.merge_headers(self.apiheaders, kwargs.get("headers"))
 
         response = self.web_client.get(
             url,
             headers = merged,
             params = kwargs.get("params", None)
         )
-        if kwargs.get("raw_text", False):
-            response.raise_for_status()
-            return response.text
         response.raise_for_status()
-        return response.json()
+        if kwargs.get("raw_text", False):
+            return response.text
+        else:
+            return response.json()
 
     def _post(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         url = f"{self.base_url}/{endpoint}"
 
-        merged = self.apiheaders.copy()
-        if kwargs.get("headers", False):
-            merged.update(kwargs.get("headers"))
+        merged = self.merge_headers(self.apiheaders, kwargs.get("headers"))
 
         response = self.web_client.post(
             url,
