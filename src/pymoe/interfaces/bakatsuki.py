@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import Any
 
 from pymoe.baseclass import BaseAPI
@@ -8,7 +9,10 @@ class GetEndpoints:
         self.parent = parent
 
     def light_novels(
-        self, language: str = "English", cmcontinue: str | None = None
+        self,
+        language: str = "English",
+        cmcontinue: str | None = None,
+        headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         params = {
             "action": "query",
@@ -21,10 +25,13 @@ class GetEndpoints:
         if cmcontinue:
             params["cmcontinue"] = cmcontinue
             
-        return self.parent._get(params=params)
+        return self.parent._get(params=params, headers=headers)
 
     def teasers(
-        self, language: str = "English", cmcontinue: str | None = None
+        self,
+        language: str = "English",
+        cmcontinue: str | None = None,
+        headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         params = {
             "action": "query",
@@ -37,10 +44,13 @@ class GetEndpoints:
         if cmcontinue:
             params["cmcontinue"] = cmcontinue
             
-        return self.parent._get(params=params)
+        return self.parent._get(params=params, headers=headers)
 
     def web_novels(
-        self, language: str = "English", cmcontinue: str | None = None
+        self,
+        language: str = "English",
+        cmcontinue: str | None = None,
+        headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         params = {
             "action": "query",
@@ -53,7 +63,7 @@ class GetEndpoints:
         if cmcontinue:
             params["cmcontinue"] = cmcontinue
             
-        return self.parent._get(params=params)
+        return self.parent._get(params=params, headers=headers)
 
 class BakatsukiAPI(BaseAPI):
     def __init__(self, web_client: Any) -> None:
@@ -64,12 +74,9 @@ class BakatsukiAPI(BaseAPI):
     def _get(self, **kwargs: Any) -> dict[str, Any]:
         url = self.base_url
 
-        merged = None
+        merged = self.apiheaders.copy()
         if kwargs.get("headers", False):
-            merged = self._merge_headers(self.apiheaders)
-            merged.update(kwargs.get("headers", {}))
-        else:
-            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers"))
 
         response = self.web_client.get(
             url,

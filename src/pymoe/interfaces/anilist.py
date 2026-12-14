@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -28,9 +29,11 @@ class GetEndpoints:
         self.parent = parent
 
     # ANIME
-    def anime(self, item_id: int) -> dict[str, Any]:
+    def anime(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": GET_ANIME_QUERY,
                 "variables": {
@@ -39,9 +42,11 @@ class GetEndpoints:
             }
         )
 
-    def streaming(self, item_id: int) -> dict[str, Any]:
+    def streaming(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": GET_ANIMESTREAMING_QUERY,
                 "variables": {
@@ -50,9 +55,15 @@ class GetEndpoints:
             }
         )
 
-    def airing_schedule(self, item_id: int, page: int = 1, per_page: int = 3) -> dict[str, Any]:
+    def airing_schedule(
+        self,
+        item_id: int,
+        page: int = 1,
+        per_page: int = 24,
+        headers: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": GET_ANIMEAIRINGSCHEDULE_QUERY,
                 "variables": {
@@ -64,9 +75,11 @@ class GetEndpoints:
         )
 
     # SHARED
-    def character(self, item_id: int) -> dict[str, Any]:
+    def character(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": GET_CHARACTER_QUERY,
                 "variables": {
@@ -75,9 +88,11 @@ class GetEndpoints:
             }
         )
 
-    def staff(self, item_id: int) -> dict[str, Any]:
+    def staff(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": GET_STAFF_QUERY,
                 "variables":{
@@ -86,9 +101,11 @@ class GetEndpoints:
             }
         )
 
-    def studio(self, item_id: int) -> dict[str, Any]:
+    def studio(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": GET_STUDIO_QUERY,
                 "variables": {
@@ -98,9 +115,11 @@ class GetEndpoints:
         )
 
     # MANGA
-    def manga(self, item_id: int) -> dict[str, Any]:
+    def manga(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": GET_MANGA_QUERY,
                 "variables": {
@@ -121,9 +140,10 @@ class SearchEndpoints:
         year: int | None = None,
         page: int = 1,
         per_page: int = 3,
+        headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": SEARCH_ANIMESEASON_QUERY,
                 "variables":{
@@ -135,9 +155,15 @@ class SearchEndpoints:
             }
         )
 
-    def anime(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
+    def anime(
+        self,
+        term: str,
+        page: int = 1,
+        per_page: int = 3,
+        headers: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": SEARCH_ANIME_QUERY,
                 "variables": {
@@ -149,9 +175,15 @@ class SearchEndpoints:
         )
 
     # MANGA
-    def manga(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
+    def manga(
+        self,
+        term: str,
+        page: int = 1,
+        per_page: int = 3,
+        headers: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": SEARCH_MANGA_QUERY,
                 "variables": {
@@ -163,9 +195,15 @@ class SearchEndpoints:
         )
 
     # SHARED
-    def characters(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
+    def characters(
+        self,
+        term: str,
+        page: int = 1,
+        per_page: int = 3,
+        headers: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": SEARCH_CHARACTER_QUERY,
                 "variables": {
@@ -176,9 +214,15 @@ class SearchEndpoints:
             }
         )
 
-    def staff(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
+    def staff(
+        self,
+        term: str,
+        page: int = 1,
+        per_page: int = 3,
+        headers: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": SEARCH_STAFF_QUERY,
                 "variables": {
@@ -189,9 +233,15 @@ class SearchEndpoints:
             }
         )
 
-    def studios(self, term: str, page: int = 1, per_page: int = 3) -> dict[str, Any]:
+    def studios(
+        self,
+        term: str,
+        page: int = 1,
+        per_page: int = 3,
+        headers: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return self.parent._post(
-            headers = None,
+            headers=headers,
             data = {
                 "query": SEARCH_STUDIO_QUERY,
                 "variables": {
@@ -216,12 +266,9 @@ class AnilistAPI(BaseAPI):
     def _post(self, **kwargs: Any) -> dict[str, Any]:
         url = self.base_url
 
-        merged = None
+        merged = self.apiheaders.copy()
         if kwargs.get("headers", False):
-            merged = self._merge_headers(self.apiheaders)
-            merged.update(kwargs.get("headers", {}))
-        else:
-            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers"))
 
         response = self.web_client.post(
             url,

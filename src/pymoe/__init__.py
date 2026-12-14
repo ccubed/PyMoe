@@ -1,4 +1,4 @@
-from .interfaces import anilist, bakatsuki, kitsu, mal, mangaupdates, wlnupdates
+from .interfaces import anilist, bakatsuki, kitsu, mal, mangaupdates, ranobe
 
 __all__ = [
     "anilist",
@@ -6,5 +6,5 @@ __all__ = [
     "kitsu",
     "mal",
     "mangaupdates",
-    "wlnupdates",
+    "ranobe",
 ]

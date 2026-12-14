@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -9,81 +10,104 @@ class GetEndpoints:
     def __init__(self, parent: "KitsuAPI") -> None:
         self.parent = parent
 
-    def character(self, item_id: int) -> dict[str, Any]:
+    def character(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = f"characters/{int(item_id)}"
+            endpoint=f"characters/{int(item_id)}",
+            headers=headers,
         )
 
-    def anime(self, item_id: int) -> dict[str, Any]:
+    def anime(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = f"anime/{int(item_id)}"
+            endpoint=f"anime/{int(item_id)}",
+            headers=headers,
         )
 
-    def manga(self, item_id: int) -> dict[str, Any]:
+    def manga(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = f"manga/{int(item_id)}"
+            endpoint=f"manga/{int(item_id)}",
+            headers=headers,
         )
 
-    def episode(self, item_id: int) -> dict[str, Any]:
+    def episode(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = f"episodes/{int(item_id)}"
+            endpoint=f"episodes/{int(item_id)}",
+            headers=headers,
         )
 
-    def anime_staff(self, item_id: int) -> dict[str, Any]:
+    def staff(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = f"anime-staff/{int(item_id)}/person"
+            endpoint=f"media-staff/{int(item_id)}/person",
+            headers=headers,
         )
 
-    def manga_staff(self, item_id: int) -> dict[str, Any]:
+    def studio(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = f"manga-staff/{int(item_id)}/person"
+            endpoint=f"anime-productions/{int(item_id)}/producer",
+            headers=headers,
         )
 
-    def studio(self, item_id: int) -> dict[str, Any]:
+    def streaming(
+        self, item_id: int, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = f"anime-productions/{int(item_id)}/producer"
-        )
-
-    def producer(self, item_id: int) -> dict[str, Any]:
-        return self.parent._get(
-            endpoint = f"producers/{int(item_id)}"
-        )
-
-    def streaming(self, item_id: int) -> dict[str, Any]:
-        return self.parent._get(
-            endpoint = f"anime/{int(item_id)}/streaming-links"
+            endpoint=f"anime/{int(item_id)}/streaming-links",
+            headers=headers,
         )
 
 class SearchEndpoints:
     def __init__(self, parent: "KitsuAPI") -> None:
         self.parent = parent
 
-    def manga(self, term: str) -> dict[str, Any]:
+    def manga(
+        self, term: str, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = "manga",
-            params = {
+            endpoint="manga",
+            params={
                 "filter[text]": term
-            }
+            },
+            headers=headers,
         )
 
-    def anime(self, term: str) -> dict[str, Any]:
+    def anime(
+        self, term: str, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = "anime",
-            params = {
+            endpoint="anime",
+            params={
                 "filter[text]": term
-            }
+            },
+            headers=headers,
         )
 
-    def characters(self, term: str) -> dict[str, Any]:
+    def characters(
+        self, term: str, headers: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         return self.parent._get(
-            endpoint = "characters",
-            params = {
+            endpoint="characters",
+            params={
                 "filter[name]": term
-            }
+            },
+            headers=headers,
         )
 
     def season(
-        self, season: str | None = None, year: int | None = None
+        self,
+        season: str | None = None,
+        year: int | None = None,
+        headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         myseason = whatseason(date.today().month).lower() if season is None else season.lower()
         if season is not None:
@@ -94,11 +118,12 @@ class SearchEndpoints:
         myyear = date.today().year if year is None else int(year)
         
         return self.parent._get(
-            endpoint = "anime",
-            params = {
+            endpoint="anime",
+            params={
                 "filter[season]": myseason,
                 "filter[seasonYear]": myyear
-            }
+            },
+            headers=headers,
         )
 
 class KitsuAPI(BaseAPI):
@@ -114,12 +139,9 @@ class KitsuAPI(BaseAPI):
     def _get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         url = f"{self.base_url}/{endpoint}"
 
-        merged = None
+        merged = self.apiheaders.copy()
         if kwargs.get("headers", False):
-            merged = self._merge_headers(self.apiheaders)
-            merged.update(kwargs.get("headers", {}))
-        else:
-            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers"))
 
         response = self.web_client.get(
             url,

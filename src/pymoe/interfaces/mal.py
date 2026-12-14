@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -9,7 +10,13 @@ class GetEndpoints:
     def __init__(self, parent: "MALAPI") -> None:
         self.parent = parent
 
-    def anime(self, item_id: int, fields: str | None = None, nsfw: bool = True) -> dict[str, Any]:
+    def anime(
+        self,
+        item_id: int,
+        fields: str | None = None,
+        nsfw: bool = True,
+        headers: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         params = {"nsfw": "true"} if nsfw else {"nsfw": "false"}
         if fields:
             params["fields"] = fields
@@ -17,8 +24,9 @@ class GetEndpoints:
             params["fields"] = "id,title,main_picture,alternative_titles,start_date,end_date,synopsis,mean,rank,nsfw,genres,media_type,status,num_episodes,start_season,broadcast,source,rating,studios,related_anime,related_manga"
             
         return self.parent._get(
-            endpoint = f"anime/{int(item_id)}",
-            params = params
+            endpoint=f"anime/{int(item_id)}",
+            params=params,
+            headers=headers,
         )
 
 class SearchEndpoints:
@@ -32,6 +40,7 @@ class SearchEndpoints:
         limit: int = 10,
         offset: int = 0,
         nsfw: bool = False,
+        headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         params = {
             "q": term,
@@ -45,8 +54,9 @@ class SearchEndpoints:
             params["fields"] = "id,title,main_picture,alternative_titles,start_date,end_date,synopsis,mean,rank,nsfw,genres,media_type,status,num_episodes,start_season,broadcast,source,rating,studios,related_anime,related_manga"
 
         return self.parent._get(
-            endpoint = "anime",
-            params = params
+            endpoint="anime",
+            params=params,
+            headers=headers,
         )
 
     def season(
@@ -56,6 +66,7 @@ class SearchEndpoints:
         limit: int = 10,
         offset: int = 0,
         nsfw: bool = False,
+        headers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         myseason = whatseason(date.today().month).lower() if season is None else season.lower()
         if season is not None:
@@ -66,14 +77,15 @@ class SearchEndpoints:
         myyear = date.today().year if year is None else int(year)
         
         return self.parent._get(
-            endpoint = f"anime/season/{myyear}/{myseason}",
-            params = {
+            endpoint=f"anime/season/{myyear}/{myseason}",
+            params={
                 "sort": "anime_score",
                 "limit": limit,
                 "offset": offset,
                 "fields": "id,title,main_picture,alternative_titles,start_date,broadcast",
                 "nsfw": "true" if nsfw else "false"
-            }
+            },
+            headers=headers,
         )
 
 class MALAPI(BaseAPI):
@@ -92,12 +104,9 @@ class MALAPI(BaseAPI):
     def _get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         url = f"{self.base_url}/{endpoint}"
 
-        merged = None
+        merged = self.apiheaders.copy()
         if kwargs.get("headers", False):
-            merged = self._merge_headers(self.apiheaders)
-            merged.update(kwargs.get("headers", {}))
-        else:
-            merged = self._merge_headers(self.apiheaders)
+            merged.update(kwargs.get("headers"))
 
         response = self.web_client.get(
             url,
